@@ -49,6 +49,15 @@
     <p id="mots_cles"></p>
   </div>
 
+  <hr style="margin-top: 40px;">
+  <h2>Reformuler un point d'expérience</h2>
+  <label>Ton point d'expérience (une phrase simple)</label>
+  <textarea id="texte_exp" rows="3" placeholder="Ex : j'ai fait un site web pour une boutique"></textarea>
+  <button onclick="reformuler()">Proposer des reformulations</button>
+  <div id="erreur2"></div>
+  <ul id="suggestions"></ul>
+
+
   <script>
     async function generer() {
       document.getElementById("erreur").textContent = "Génération en cours...";
@@ -84,6 +93,37 @@
         document.getElementById("erreur").textContent = "Impossible de contacter le serveur.";
       }
     }
+
+    async function reformuler() {
+      const erreur = document.getElementById("erreur2");
+      const liste = document.getElementById("suggestions");
+      erreur.textContent = "Génération en cours...";
+      liste.innerHTML = "";
+
+      try {
+        const reponse = await fetch("/reformulate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ texte: document.getElementById("texte_exp").value })
+        });
+        const resultat = await reponse.json();
+
+        if (!reponse.ok) {
+          erreur.textContent = resultat.erreur || "Erreur inconnue";
+          return;
+        }
+
+        erreur.textContent = "";
+        resultat.suggestions.forEach(function (s) {
+          const li = document.createElement("li");
+          li.textContent = s;
+          liste.appendChild(li);
+        });
+      } catch (e) {
+        erreur.textContent = "Impossible de contacter le serveur.";
+      }
+    }
+
   </script>
 </body>
 </html>
