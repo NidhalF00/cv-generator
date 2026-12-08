@@ -1,8 +1,89 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="UTF-8"><title>Générateur de CV</title></head>
+<head>
+  <meta charset="UTF-8">
+  <title>Générateur de CV</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 700px; margin: 30px auto; padding: 0 15px; }
+    label { display: block; margin-top: 12px; font-weight: bold; }
+    input, textarea, select { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+    button { margin-top: 20px; padding: 10px 20px; cursor: pointer; }
+    #resultat { margin-top: 25px; padding: 15px; background: #f0f4f8; display: none; }
+    #erreur { margin-top: 15px; color: #b00020; }
+  </style>
+</head>
 <body>
   <h1>Générateur de CV</h1>
-  <p>Ça marche !</p>
+
+  <h3>Informations personnelles (jamais envoyées à l'IA)</h3>
+  <label>Nom complet</label>
+  <input type="text" id="nom">
+  <label>Email</label>
+  <input type="email" id="email">
+  <label>Téléphone</label>
+  <input type="text" id="telephone">
+
+  <h3>Parcours professionnel (envoyé à l'IA)</h3>
+  <label>Poste visé</label>
+  <input type="text" id="poste" placeholder="Ex : Développeur web">
+  <label>Années d'expérience</label>
+  <input type="number" id="annees" min="0">
+  <label>Compétences (séparées par des virgules)</label>
+  <input type="text" id="competences" placeholder="Python, JavaScript, SQL">
+  <label>Formation</label>
+  <input type="text" id="formation" placeholder="Ex : Licence en informatique">
+  <label>Style du résumé</label>
+  <select id="style">
+    <option value="professionnel">Professionnel</option>
+    <option value="dynamique">Dynamique</option>
+    <option value="sobre">Sobre</option>
+  </select>
+
+  <button onclick="generer()">Générer le résumé</button>
+
+  <div id="erreur"></div>
+  <div id="resultat">
+    <h3>Résumé professionnel</h3>
+    <p id="resume"></p>
+    <h3>Mots-clés</h3>
+    <p id="mots_cles"></p>
+  </div>
+
+  <script>
+    async function generer() {
+      document.getElementById("erreur").textContent = "Génération en cours...";
+      document.getElementById("resultat").style.display = "none";
+
+      // On n'envoie que les données professionnelles
+      const donnees = {
+        poste: document.getElementById("poste").value,
+        annees: document.getElementById("annees").value,
+        competences: document.getElementById("competences").value,
+        formation: document.getElementById("formation").value,
+        style: document.getElementById("style").value
+      };
+
+      try {
+        const reponse = await fetch("/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(donnees)
+        });
+        const resultat = await reponse.json();
+
+        if (!reponse.ok) {
+          document.getElementById("erreur").textContent = resultat.erreur || "Erreur inconnue";
+          return;
+        }
+
+        document.getElementById("erreur").textContent = "";
+        document.getElementById("resume").textContent = resultat.resume;
+        document.getElementById("mots_cles").textContent = resultat.mots_cles.join(", ");
+        document.getElementById("resultat").style.display = "block";
+      } catch (e) {
+        document.getElementById("erreur").textContent = "Impossible de contacter le serveur.";
+      }
+    }
+  </script>
 </body>
 </html>
