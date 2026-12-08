@@ -8,11 +8,15 @@ Projet réalisé pour le module *AI for Software Engineering* , par Nidhal Fahem
 
 ## Architecture
 
-```
-Navigateur (HTML/JS)  ->  Flask (app.py)  ->  API Groq (openai/gpt-oss-120b)
-   formulaire              /generate            LLM
-   affichage               /reformulate
-                           anonymisation + validation + gestion d'erreurs
+```mermaid
+flowchart LR
+    U["Utilisateur"] --> F["Front-end<br/>index.html (HTML/CSS/JS)"]
+    F -->|"POST /generate<br/>POST /reformulate<br/>(JSON, sans données personnelles)"| B["Back-end Flask<br/>app.py"]
+    B --> A["anonymiser()"]
+    A --> L["appeler_llm()<br/>timeout 20 s"]
+    L -->|"HTTPS + clé API (.env)"| G["API Groq<br/>openai/gpt-oss-120b"]
+    G -->|"JSON"| V["valider_sortie()<br/>valider_suggestions()"]
+    V -->|"JSON validé ou erreur"| F
 ```
 
 - **Front-end :** `templates/index.html` (HTML, CSS, JavaScript, fetch vers l'API Flask)
