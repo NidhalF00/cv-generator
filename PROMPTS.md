@@ -12,7 +12,8 @@ L'IA est utilisée de deux façons : **comme assistant de développement** (part
 ### Phase 1 : Analyse et conception
 
 **Prompt :**
-> J'ai un projet noté d'IA pour le génie logiciel : application web (front + back) avec un module IA. Voici l'énoncé et le mail. Analyse les exigences, compare les 4 sujets proposés et recommande celui qui est réalisable seul en 24 h, avec une stack simple.
+
+> Analyse l'énoncé  ci-dessous pour un projet d'IA appliquée au génie logiciel. Résume les contraintes obligatoires (données personnelles, validation de la sortie, gestion des erreurs), liste les livrables attendus et propose un plan de travail pas à pas. Je travaille seul, je connais HTML et JavaScript, et je n'ai aucune expérience en développement back-end.
 
 **Apport de l'IA :** extraction des contraintes (anonymisation, validation de sortie, gestion d'erreurs API), choix du sujet « Générateur de CV », stack Flask + HTML/JS + API LLM, découpage en 2 modules.
 **Mon travail :** j'ai validé le choix et adapté le plan à mon niveau (HTML/JS, pas de framework front).

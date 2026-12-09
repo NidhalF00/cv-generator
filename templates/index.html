@@ -2,74 +2,256 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Générateur de CV</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CV Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    body { font-family: Arial, sans-serif; max-width: 700px; margin: 30px auto; padding: 0 15px; }
-    label { display: block; margin-top: 12px; font-weight: bold; }
-    input, textarea, select { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
-    button { margin-top: 20px; padding: 10px 20px; cursor: pointer; }
-    #resultat { margin-top: 25px; padding: 15px; background: #f0f4f8; display: none; }
-    #erreur { margin-top: 15px; color: #b00020; }
+    :root {
+      --fond: #E8ECF1;
+      --surface: #FFFFFF;
+      --encre: #18222E;
+      --discret: #5A6676;
+      --ligne: #D6DCE4;
+      --champ: #BFC7D1;
+      --accent: #0E6B68;
+      --accent-fonce: #0A524F;
+      --accent-pale: #E2F1F0;
+      --erreur: #B3261E;
+      --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --serif: "Newsreader", Georgia, "Times New Roman", serif;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font-family: var(--sans); line-height: 1.5; }
+
+    /* Barre du haut */
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--ligne); }
+    .topbar div { max-width: 1280px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    .marque { width: 28px; height: 28px; border-radius: 6px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 0.75rem; }
+
+    /* Mise en page */
+    .layout { max-width: 1280px; margin: 0 auto; padding: 24px 20px 48px; display: grid; gap: 24px; }
+    @media (min-width: 980px) {
+      .layout { grid-template-columns: minmax(380px, 460px) minmax(0, 1fr); align-items: start; }
+      .apercu { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+    }
+
+    /* Panneau du formulaire */
+    .panel { background: var(--surface); border: 1px solid var(--ligne); border-radius: 10px; padding: 28px; }
+    .panel h1 { font-family: var(--serif); font-weight: 600; font-size: 1.9rem; line-height: 1.2; margin: 0 0 6px; }
+    .intro { margin: 0; color: var(--discret); }
+    .bloc { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--ligne); }
+    .bloc:first-of-type { border-top: 0; padding-top: 0; }
+    .bloc h2 { font-size: 1.05rem; margin: 0 0 4px; }
+    .note { margin: 0 0 4px; font-size: 0.875rem; color: var(--discret); }
+    label { display: block; margin-top: 14px; font-size: 0.9rem; font-weight: 500; }
+    input, textarea, select {
+      width: 100%; margin-top: 4px; padding: 10px 12px; font: inherit; color: var(--encre);
+      background: #fff; border: 1px solid var(--champ); border-radius: 6px;
+    }
+    textarea { resize: vertical; }
+    input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    button { font: inherit; font-weight: 600; border-radius: 6px; padding: 10px 16px; cursor: pointer; }
+    .principal { margin-top: 18px; background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+    .principal:hover { background: var(--accent-fonce); }
+    .secondaire { background: #fff; color: var(--accent); border: 1px solid var(--accent); padding: 6px 12px; font-size: 0.875rem; }
+    .secondaire:hover:not(:disabled) { background: var(--accent-pale); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .statut { margin: 12px 0 0; min-height: 1.4rem; font-size: 0.9rem; color: var(--discret); }
+    .statut.erreur { color: var(--erreur); font-weight: 500; }
+
+    .mots { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .mots li { background: var(--accent-pale); color: var(--accent-fonce); border-radius: 999px; padding: 3px 12px; font-size: 0.85rem; }
+    .petit { margin: 12px 0 0; font-size: 0.85rem; font-weight: 500; }
+
+    .suggestions { list-style: none; margin: 8px 0 0; padding: 0; }
+    .suggestions li { margin-top: 10px; padding: 10px 12px; background: #F5F7F9; border-left: 3px solid var(--accent); }
+    .suggestions p { margin: 0 0 8px; }
+
+    /* Aperçu : la feuille de CV */
+    .outils { max-width: 794px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .outils p { margin: 0; font-size: 0.875rem; color: var(--discret); }
+    .outils .principal { margin-top: 0; }
+    .papier {
+      background: #fff; width: 100%; max-width: 794px; margin: 0 auto; aspect-ratio: 210 / 297;
+      padding: clamp(24px, 6%, 56px); font-size: 0.9rem; line-height: 1.55;
+      box-shadow: 0 1px 2px rgba(24, 34, 46, 0.12), 0 12px 32px rgba(24, 34, 46, 0.12);
+    }
+    .papier [data-ph]:empty::before { content: attr(data-ph); color: #98A2B0; }
+    .nom { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 2em; line-height: 1.15; }
+    .contact { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--discret); }
+    .poste { margin: 14px 0 0; font-size: 1.15em; font-weight: 500; color: var(--accent); }
+    .papier h3 { font-family: var(--serif); font-weight: 600; font-size: 1.1em; margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--ligne); }
+    .papier p { margin: 0; }
+    #cv_resume:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .competences { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .competences li { border: 1px solid var(--ligne); border-radius: 4px; padding: 1px 10px; }
+    .experiences { margin: 0; padding-left: 1.1em; }
+    .experiences li + li { margin-top: 6px; }
+    .experiences:empty { padding-left: 0; }
+
+    /* Impression : seule la feuille est imprimée */
+    @page { size: A4; margin: 0; }
+    @media print {
+      body { background: #fff; }
+      .topbar, .panel, .outils { display: none !important; }
+      .layout { display: block; padding: 0; max-width: none; }
+      .apercu { position: static; max-height: none; overflow: visible; }
+      .papier { box-shadow: none; max-width: none; aspect-ratio: auto; min-height: 297mm; padding: 18mm; font-size: 11pt; }
+      .papier [data-ph]:empty::before { content: none; }
+    }
   </style>
 </head>
 <body>
-  <h1>Générateur de CV</h1>
+  <header class="topbar">
+    <div><span class="marque">CV</span><span>CV Generator</span></div>
+  </header>
 
-  <h3>Informations personnelles (jamais envoyées à l'IA)</h3>
-  <label>Nom complet</label>
-  <input type="text" id="nom">
-  <label>Email</label>
-  <input type="email" id="email">
-  <label>Téléphone</label>
-  <input type="text" id="telephone">
+  <main class="layout">
+    <section class="panel">
+      <h1>Créez votre CV</h1>
+      <p class="intro">Remplissez le formulaire : votre CV se construit à droite.</p>
 
-  <h3>Parcours professionnel (envoyé à l'IA)</h3>
-  <label>Poste visé</label>
-  <input type="text" id="poste" placeholder="Ex : Développeur web">
-  <label>Années d'expérience</label>
-  <input type="number" id="annees" min="0">
-  <label>Compétences (séparées par des virgules)</label>
-  <input type="text" id="competences" placeholder="Python, JavaScript, SQL">
-  <label>Formation</label>
-  <input type="text" id="formation" placeholder="Ex : Licence en informatique">
-  <label>Style du résumé</label>
-  <select id="style">
-    <option value="professionnel">Professionnel</option>
-    <option value="dynamique">Dynamique</option>
-    <option value="sobre">Sobre</option>
-  </select>
+      <section class="bloc">
+        <h2>Vos coordonnées</h2>
+        <p class="note">Elles restent dans votre navigateur et ne sont jamais envoyées à l'IA.</p>
+        <label for="nom">Nom complet</label>
+        <input type="text" id="nom" autocomplete="name">
+        <div class="duo">
+          <div>
+            <label for="email">Email</label>
+            <input type="email" id="email" autocomplete="email">
+          </div>
+          <div>
+            <label for="telephone">Téléphone</label>
+            <input type="text" id="telephone" autocomplete="tel">
+          </div>
+        </div>
+      </section>
 
-  <button onclick="generer()">Générer le résumé</button>
+      <section class="bloc">
+        <h2>Votre parcours</h2>
+        <p class="note">L'IA reçoit seulement ces informations, après suppression des emails et numéros de téléphone.</p>
+        <label for="poste">Poste visé</label>
+        <input type="text" id="poste" placeholder="Ex : Développeur web">
+        <label for="competences">Compétences, séparées par des virgules</label>
+        <input type="text" id="competences" placeholder="Python, JavaScript, SQL">
+        <label for="formation">Formation</label>
+        <input type="text" id="formation" placeholder="Ex : Licence en informatique">
+        <div class="duo">
+          <div>
+            <label for="annees">Années d'expérience</label>
+            <input type="number" id="annees" min="0">
+          </div>
+          <div>
+            <label for="style">Ton du résumé</label>
+            <select id="style">
+              <option value="professionnel">Professionnel</option>
+              <option value="dynamique">Dynamique</option>
+              <option value="sobre">Sobre</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="principal" id="btn-generer" onclick="generer()">Générer le résumé</button>
+        <p class="statut" id="statut1" aria-live="polite"></p>
+        <div id="bloc-mots" hidden>
+          <p class="petit">Mots-clés suggérés</p>
+          <ul class="mots" id="mots"></ul>
+        </div>
+      </section>
 
-  <div id="erreur"></div>
-  <div id="resultat">
-    <h3>Résumé professionnel</h3>
-    <p id="resume"></p>
-    <h3>Mots-clés</h3>
-    <p id="mots_cles"></p>
-  </div>
+      <section class="bloc">
+        <h2>Améliorer une expérience</h2>
+        <p class="note">Écrivez une expérience simplement, l'IA propose trois formulations.</p>
+        <label for="texte_exp">Votre expérience</label>
+        <textarea id="texte_exp" rows="3" placeholder="Ex : j'ai fait un site web pour une boutique"></textarea>
+        <button type="button" class="principal" id="btn-reformuler" onclick="reformuler()">Proposer des reformulations</button>
+        <p class="statut" id="statut2" aria-live="polite"></p>
+        <ul class="suggestions" id="suggestions"></ul>
+      </section>
+    </section>
 
-  <hr style="margin-top: 40px;">
-  <h2>Reformuler un point d'expérience</h2>
-  <label>Ton point d'expérience (une phrase simple)</label>
-  <textarea id="texte_exp" rows="3" placeholder="Ex : j'ai fait un site web pour une boutique"></textarea>
-  <button onclick="reformuler()">Proposer des reformulations</button>
-  <div id="erreur2"></div>
-  <ul id="suggestions"></ul>
+    <section class="apercu">
+      <div class="outils">
+        <p>Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF ».</p>
+        <button type="button" class="principal" onclick="exporterPDF()">Télécharger le CV en PDF</button>
+      </div>
 
+      <article class="papier" id="cv-papier">
+        <p class="nom" id="cv_nom" data-ph="Votre nom"></p>
+        <p class="contact"><span id="cv_email" data-ph="email@exemple.com"></span><span id="cv_tel" data-ph="Téléphone"></span></p>
+        <p class="poste" id="cv_poste" data-ph="Poste visé"></p>
+
+        <h3>Profil</h3>
+        <p id="cv_resume" contenteditable="true" spellcheck="true" data-ph="Le résumé généré par l'IA apparaîtra ici. Vous pourrez le modifier."></p>
+
+        <h3>Compétences</h3>
+        <ul class="competences" id="cv_competences" data-ph="Vos compétences apparaîtront ici."></ul>
+
+        <h3>Expériences</h3>
+        <ul class="experiences" id="cv_experiences" data-ph="Ajoutez une reformulation proposée par l'IA."></ul>
+
+        <h3>Formation</h3>
+        <p id="cv_formation" data-ph="Votre formation apparaîtra ici."></p>
+      </article>
+    </section>
+  </main>
 
   <script>
-    async function generer() {
-      document.getElementById("erreur").textContent = "Génération en cours...";
-      document.getElementById("resultat").style.display = "none";
+    const $ = function (id) { return document.getElementById(id); };
 
-      // On n'envoie que les données professionnelles
+    // ----- Aperçu en direct (tout reste dans le navigateur) -----
+    function majApercu() {
+      $("cv_nom").textContent = $("nom").value.trim();
+      $("cv_email").textContent = $("email").value.trim();
+      $("cv_tel").textContent = $("telephone").value.trim();
+      $("cv_poste").textContent = $("poste").value.trim();
+      $("cv_formation").textContent = $("formation").value.trim();
+
+      const zone = $("cv_competences");
+      zone.innerHTML = "";
+      $("competences").value.split(",").forEach(function (c) {
+        const texte = c.trim();
+        if (!texte) return;
+        const li = document.createElement("li");
+        li.textContent = texte;
+        zone.appendChild(li);
+      });
+    }
+
+    ["nom", "email", "telephone", "poste", "competences", "formation"].forEach(function (id) {
+      $(id).addEventListener("input", majApercu);
+    });
+    majApercu();
+
+    function afficherStatut(element, message, estErreur) {
+      element.textContent = message;
+      element.className = estErreur ? "statut erreur" : "statut";
+    }
+
+    // ----- Module 1 : résumé professionnel -----
+    async function generer() {
+      const bouton = $("btn-generer");
+      const statut = $("statut1");
+      afficherStatut(statut, "Génération en cours", false);
+      bouton.disabled = true;
+      $("bloc-mots").hidden = true;
+
+      // Seules les données professionnelles sont envoyées
       const donnees = {
-        poste: document.getElementById("poste").value,
-        annees: document.getElementById("annees").value,
-        competences: document.getElementById("competences").value,
-        formation: document.getElementById("formation").value,
-        style: document.getElementById("style").value
+        poste: $("poste").value,
+        annees: $("annees").value,
+        competences: $("competences").value,
+        formation: $("formation").value,
+        style: $("style").value
       };
 
       try {
@@ -81,49 +263,88 @@
         const resultat = await reponse.json();
 
         if (!reponse.ok) {
-          document.getElementById("erreur").textContent = resultat.erreur || "Erreur inconnue";
+          afficherStatut(statut, resultat.erreur || "Erreur inconnue", true);
           return;
         }
 
-        document.getElementById("erreur").textContent = "";
-        document.getElementById("resume").textContent = resultat.resume;
-        document.getElementById("mots_cles").textContent = resultat.mots_cles.join(", ");
-        document.getElementById("resultat").style.display = "block";
+        $("cv_resume").textContent = resultat.resume;
+        const liste = $("mots");
+        liste.innerHTML = "";
+        resultat.mots_cles.forEach(function (mot) {
+          const li = document.createElement("li");
+          li.textContent = mot;
+          liste.appendChild(li);
+        });
+        $("bloc-mots").hidden = false;
+        afficherStatut(statut, "Résumé ajouté au CV. Vous pouvez le modifier directement sur la feuille.", false);
       } catch (e) {
-        document.getElementById("erreur").textContent = "Impossible de contacter le serveur.";
+        afficherStatut(statut, "Impossible de contacter le serveur.", true);
+      } finally {
+        bouton.disabled = false;
       }
     }
 
+    // ----- Module 2 : reformulation d'une expérience -----
+    function ajouterExperience(texte) {
+      const li = document.createElement("li");
+      li.textContent = texte;
+      $("cv_experiences").appendChild(li);
+    }
+
     async function reformuler() {
-      const erreur = document.getElementById("erreur2");
-      const liste = document.getElementById("suggestions");
-      erreur.textContent = "Génération en cours...";
+      const bouton = $("btn-reformuler");
+      const statut = $("statut2");
+      const liste = $("suggestions");
+      afficherStatut(statut, "Génération en cours", false);
+      bouton.disabled = true;
       liste.innerHTML = "";
 
       try {
         const reponse = await fetch("/reformulate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ texte: document.getElementById("texte_exp").value })
+          body: JSON.stringify({ texte: $("texte_exp").value })
         });
         const resultat = await reponse.json();
 
         if (!reponse.ok) {
-          erreur.textContent = resultat.erreur || "Erreur inconnue";
+          afficherStatut(statut, resultat.erreur || "Erreur inconnue", true);
           return;
         }
 
-        erreur.textContent = "";
+        afficherStatut(statut, "Relisez les propositions avant de les ajouter : l'IA peut ajouter des détails.", false);
         resultat.suggestions.forEach(function (s) {
           const li = document.createElement("li");
-          li.textContent = s;
+          const p = document.createElement("p");
+          p.textContent = s;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "secondaire";
+          b.textContent = "Ajouter au CV";
+          b.addEventListener("click", function () {
+            ajouterExperience(s);
+            b.disabled = true;
+            b.textContent = "Ajouté";
+          });
+          li.appendChild(p);
+          li.appendChild(b);
           liste.appendChild(li);
         });
       } catch (e) {
-        erreur.textContent = "Impossible de contacter le serveur.";
+        afficherStatut(statut, "Impossible de contacter le serveur.", true);
+      } finally {
+        bouton.disabled = false;
       }
     }
 
+    // ----- Export PDF : seule la feuille est imprimée -----
+    function exporterPDF() {
+      const ancienTitre = document.title;
+      const nom = $("nom").value.trim();
+      document.title = nom ? "CV " + nom : "CV";
+      window.print();
+      document.title = ancienTitre;
+    }
   </script>
 </body>
 </html>
